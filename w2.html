@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IFW ESTATES | ARCHITECTURAL TECH</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        neonGreen: '#39FF14',
+                        electricBlue: '#00E5FF',
+                        darkBg: '#050505',
+                    },
+                    fontFamily: {
+                        heading: ['Syne', 'sans-serif'],
+                        sans: ['Space Grotesk', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #050505; color: white; overflow-x: hidden; }
+        
+        /* --- 3D HOUSE LOADER --- */
+        #loader {
+            position: fixed; inset: 0; z-index: 9999; background: #050505;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.8s ease;
+            background-image: 
+                linear-gradient(rgba(57, 255, 20, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(57, 255, 20, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .house-wrapper {
+            perspective: 1000px; width: 200px; height: 200px; position: relative;
+            transform: scale(0.8); transition: all 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .house-3d {
+            width: 100%; height: 100%; position: relative; transform-style: preserve-3d;
+            animation: houseRotate 4s infinite linear;
+        }
+        @keyframes houseRotate {
+            from { transform: rotateY(0deg) rotateX(-20deg); }
+            to { transform: rotateY(360deg) rotateX(-20deg); }
+        }
+        .wall {
+            position: absolute; width: 100px; height: 80px;
+            border: 2px solid #39FF14; background: rgba(57, 255, 20, 0.05);
+            transition: all 0.6s ease; opacity: 0.3;
+        }
+        .front  { transform: translateZ(50px) translateX(50px); }
+        .back   { transform: rotateY(180deg) translateZ(50px) translateX(-50px); }
+        .left   { transform: rotateY(-90deg) translateZ(0px); }
+        .right  { transform: rotateY(90deg) translateZ(100px); }
+        .roof-l { transform: rotateX(45deg) translateY(-35px) translateZ(25px) translateX(50px); height: 70px; border-color: #00E5FF; }
+        .roof-r { transform: rotateX(-45deg) translateY(-35px) translateZ(-25px) translateX(50px); height: 70px; border-color: #00E5FF; }
+
+        .progress-container { width: 250px; height: 2px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; }
+        #progress-bar { width: 0%; height: 100%; background: #39FF14; transition: width 0.3s ease; box-shadow: 0 0 10px #39FF14; }
+
+        /* --- 3D RING GALLERY --- */
+        .gallery-viewport { perspective: 1600px; height: 500px; display: flex; align-items: center; justify-content: center; position: relative; margin: 4rem 0; }
+        .ring-carousel { width: 300px; height: 400px; position: relative; transform-style: preserve-3d; transition: transform 1.1s cubic-bezier(0.19, 1, 0.22, 1); }
+        .ring-item { position: absolute; width: 300px; height: 400px; border-radius: 15px; overflow: hidden; backface-visibility: hidden; transition: all 0.6s ease-out; border: 1px solid rgba(255,255,255,0.1); }
+        .ring-item:nth-child(1) { transform: rotateY(0deg) translateZ(350px); }
+        .ring-item:nth-child(2) { transform: rotateY(90deg) translateZ(350px); }
+        .ring-item:nth-child(3) { transform: rotateY(180deg) translateZ(350px); }
+        .ring-item:nth-child(4) { transform: rotateY(270deg) translateZ(350px); }
+        .ring-item img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.4) saturate(0); transition: 0.8s; }
+        .ring-item.active { border-color: #39FF14; box-shadow: 0 0 40px rgba(57, 255, 20, 0.2); }
+        .ring-item.active img { filter: brightness(1) saturate(1); transform: scale(1.05); }
+
+        /* --- AI AGENT UI --- */
+        #ai-widget { position: fixed; bottom: 30px; right: 30px; z-index: 1000; }
+        #ai-trigger { width: 65px; height: 65px; border-radius: 50%; background: linear-gradient(45deg, #39FF14, #00E5FF); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 0 30px rgba(57, 255, 20, 0.4); }
+        #chat-window { position: fixed; bottom: 110px; right: 30px; width: 380px; height: 600px; background: rgba(10, 10, 10, 0.98); border: 1px solid rgba(57, 255, 20, 0.3); border-radius: 24px; display: none; flex-direction: column; z-index: 1001; box-shadow: 0 20px 50px rgba(0,0,0,0.8); overflow: hidden; backdrop-filter: blur(20px); }
+        #chat-header { padding: 20px; background: rgba(57, 255, 20, 0.1); border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; }
+        #chat-body { flex: 1; padding: 20px; overflow-y: auto; font-family: 'Space Grotesk', sans-serif; font-size: 13px; scroll-behavior: smooth; }
+        #chat-input-area { padding: 15px; background: rgba(255,255,255,0.03); border-top: 1px solid rgba(255,255,255,0.05); }
+        
+        .msg-bot { background: rgba(57, 255, 20, 0.08); border: 1px solid rgba(57, 255, 20, 0.1); padding: 12px; border-radius: 15px 15px 15px 0; margin-bottom: 15px; color: #e0e0e0; align-self: flex-start; animation: slideUp 0.3s ease; }
+        .msg-user { background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.2); padding: 12px; border-radius: 15px 15px 0 15px; margin-bottom: 15px; color: #fff; align-self: flex-end; text-align: right; }
+        
+        .action-btn { display: inline-flex; align-items: center; gap: 8px; background: #25D366; color: white; padding: 10px 16px; border-radius: 10px; font-weight: 800; font-size: 10px; text-transform: uppercase; margin-top: 8px; transition: 0.3s; margin-right: 5px; }
+        .action-btn.currency { background: #00E5FF; color: black; }
+        .action-btn:hover { transform: translateY(-2px); filter: brightness(1.2); }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body style="overflow: hidden;">
+
+    <div id="loader">
+        <div class="house-wrapper">
+            <div class="house-3d"><div class="wall front"></div><div class="wall back"></div><div class="wall left"></div><div class="wall right"></div><div class="wall roof-l"></div><div class="wall roof-r"></div></div>
+        </div>
+        <div class="mt-12 text-center">
+            <div id="status-text" class="font-heading text-[10px] tracking-[0.5em] text-neonGreen mb-4 uppercase">System Initializing</div>
+            <div class="progress-container"><div id="progress-bar"></div></div>
+        </div>
+    </div>
+
+    <nav class="fixed top-0 w-full z-50 flex justify-between items-center px-6 md:px-12 py-6 backdrop-blur-md border-b border-white/5">
+        <div class="font-heading font-extrabold text-xl tracking-tighter uppercase">IFW <span class="text-electricBlue">ESTATES</span></div>
+        <div class="hidden lg:flex items-center gap-10 text-[10px] uppercase tracking-widest font-bold">
+            <a href="https://wa.me/251932434951" class="text-neonGreen border border-neonGreen px-5 py-2 rounded-full hover:bg-neonGreen hover:text-black transition uppercase font-bold">WhatsApp CEO</a>
+        </div>
+    </nav>
+
+    <section class="min-h-screen flex flex-col justify-center items-center px-6 pt-20">
+        <div class="max-w-7xl w-full">
+            <div class="text-center mb-10" data-aos="fade-up">
+                <h2 class="text-5xl md:text-7xl font-heading font-bold uppercase tracking-tighter">Property <span class="text-gradient">Showcase</span></h2>
+                <p class="text-gray-500 text-[10px] uppercase tracking-[0.5em] mt-4 italic">3D Visualizations & Premium Listings</p>
+            </div>
+            <div class="gallery-viewport" data-aos="zoom-in">
+                <div id="ring" class="ring-carousel">
+                    <div class="ring-item active"><img src="p1.JPG" alt="Residency 1"></div>
+                    <div class="ring-item"><img src="p2.JPG" alt="Residency 2"></div>
+                    <div class="ring-item"><img src="p3.JPG" alt="Residency 3"></div>
+                    <div class="ring-item"><img src="p4.JPG" alt="Residency 4"></div>
+                </div>
+            </div>
+            <div class="flex justify-center gap-8 mt-6">
+                <button onclick="rotateRing('left')" class="p-4 glass-card rounded-full hover:border-neonGreen transition"><i data-lucide="arrow-left" class="text-neonGreen"></i></button>
+                <button onclick="rotateRing('right')" class="p-4 glass-card rounded-full hover:border-electricBlue transition"><i data-lucide="arrow-right" class="text-electricBlue"></i></button>
+            </div>
+        </div>
+    </section>
+
+    <div id="ai-widget">
+        <div id="ai-trigger" onclick="toggleChat()">
+            <i data-lucide="message-circle" class="text-black w-7 h-7"></i>
+        </div>
+        <div id="chat-window">
+            <div id="chat-header">
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-neonGreen">IFW Virtual Agent</h3>
+                    <p class="text-[9px] text-gray-500 tracking-widest uppercase">Real-Time Property Intelligence</p>
+                </div>
+                <button onclick="toggleChat()"><i data-lucide="x" class="w-4 h-4 text-white"></i></button>
+            </div>
+            <div id="chat-body" class="flex flex-col">
+                <div class="msg-bot">ሰላም! የIFW Estates ረዳት ነኝ። የቤቶቹን ዋጋ፣ አድራሻ ወይም የባንክ ብድር መጠየቅ ይችላሉ። (Hello! I'm your IFW assistant. Ask about prices, location, or loans.)</div>
+            </div>
+            <div id="chat-input-area">
+                <div class="flex gap-2">
+                    <input type="text" id="chat-input" placeholder="Ask about Lebu Mabrat or Square meters..." class="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs focus:outline-none focus:border-neonGreen transition">
+                    <button onclick="handleUserMsg()" class="bg-neonGreen text-black p-3 rounded-xl hover:bg-white transition"><i data-lucide="send" class="w-4 h-4"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        lucide.createIcons();
+        AOS.init({ duration: 1000, once: true });
+
+        // --- LOADER LOGIC ---
+        const statusSteps = ["Calibrating Location...", "Structural Rendering...", "Building 3D Mesh...", "Finalizing UI..."];
+        const statusEl = document.getElementById('status-text');
+        const progressBar = document.getElementById('progress-bar');
+        const walls = document.querySelectorAll('.wall');
+        let step = 0;
+        const loaderInterval = setInterval(() => {
+            statusEl.innerText = statusSteps[step];
+            step++;
+            progressBar.style.width = (step / statusSteps.length) * 100 + "%";
+            if (walls[step-1]) { walls[step-1].style.opacity = "1"; walls[step-1].style.boxShadow = "0 0 20px #39FF14"; }
+            if (step === statusSteps.length) {
+                clearInterval(loaderInterval);
+                document.querySelector('.house-wrapper').style.transform = "scale(0) rotateY(720deg)";
+                setTimeout(() => { document.getElementById('loader').style.opacity = '0'; document.body.style.overflow = 'auto'; setTimeout(() => document.getElementById('loader').style.display = 'none', 800); }, 1000);
+            }
+        }, 1000);
+
+        // --- GALLERY ---
+        let currentRotation = 0;
+        let ringItems = document.querySelectorAll('.ring-item');
+        let activeIdx = 0;
+        function rotateRing(direction) {
+            const ring = document.getElementById('ring');
+            ringItems[activeIdx].classList.remove('active');
+            if(direction === 'right') { currentRotation -= 90; activeIdx = (activeIdx + 1) % 4; }
+            else { currentRotation += 90; activeIdx = (activeIdx - 1 + 4) % 4; }
+            ring.style.transform = `rotateY(${currentRotation}deg)`;
+            ringItems[activeIdx].classList.add('active');
+        }
+
+        // --- AI AGENT INTELLIGENCE ---
+        const chatWin = document.getElementById('chat-window');
+        const chatBody = document.getElementById('chat-body');
+        const chatInput = document.getElementById('chat-input');
+
+        function toggleChat() { chatWin.style.display = (chatWin.style.display === 'flex') ? 'none' : 'flex'; }
+
+        function handleUserMsg() {
+            const val = chatInput.value.trim();
+            if(!val) return;
+
+            const userDiv = document.createElement('div');
+            userDiv.className = 'msg-user';
+            userDiv.innerText = val;
+            chatBody.appendChild(userDiv);
+            chatInput.value = '';
+
+            const isAm = /[\u1200-\u137F]/.test(val);
+            const low = val.toLowerCase();
+            let response = "";
+            let actions = [];
+
+            if(low.includes("site") || low.includes("location") || low.includes("የት") || low.includes("አድራሻ")) {
+                response = isAm ? "አድራሻችን በመሀል ከተማ በኮሊደር ልማቷ ባሸበረቀችው ለቡ ማብራት-ሀይል ይገኛል።" : "We are located at Lebu Mabrat-Hayl, in the city's prestigious corridor development.";
+                actions.push({type: 'book', label: isAm ? 'ጉብኝት ያስይዙ' : 'Book Visit'});
+            } else if(low.includes("apart") || low.includes("bedroom") || low.includes("ካሬ") || low.includes("ቤት")) {
+                response = isAm ? "የምናቀርባቸው ቤቶች፦\n• ስቱዲዮ (59 ካሬ)\n• ባለ 1 መኝታ (77.3 ካሬ)\n• ባለ 2 መኝታ (127.2 ካሬ)\n• ባለ 3 መኝታ (157 ካሬ)\n• ባለ 4 መኝታ (194 ካሬ)\n• ፔንትሃውስ (እስከ 295 ካሬ)" : "Available Units:\n• Studio (59sqm)\n• 1-BR (77.3sqm)\n• 2-BR (127.2sqm)\n• 3-BR (157sqm)\n• 4-BR (194sqm)\n• Penthouses (Up to 295sqm)";
+                actions.push({type: 'book', label: isAm ? 'አሁኑኑ ይግዙ' : 'Buy Now'});
+            } else if(low.includes("price") || low.includes("payment") || low.includes("ዋጋ") || low.includes("ክፍያ") || low.includes("loan")) {
+                response = isAm ? "ታላቅ ቅናሽ፦ በ10% ቅድመ ክፍያ ብቻ እና ከ 60% የባንክ ብድር ጋር። እስከ 35% ቅናሽ አለን።" : "Own a home with only 10% down payment and 60% bank loan. Up to 35% special discount available.";
+                actions.push({type: 'currency', label: isAm ? 'በ ዶላር ይመልከቱ' : 'Show in USD'});
+            } else {
+                response = isAm ? "ይቅርታ፣ ጥያቄዎ አልገባኝም። ስለ ዋጋ፣ አድራሻ ወይም የቤት አይነት ሊጠይቁኝ ይችላሉ።" : "I'm sorry, I didn't catch that. Try asking about 'Price', 'Location', or 'Apartment types'.";
+            }
+
+            setTimeout(() => {
+                const botDiv = document.createElement('div');
+                botDiv.className = 'msg-bot';
+                botDiv.style.whiteSpace = 'pre-line';
+                botDiv.innerHTML = `<div>${response}</div>`;
+                
+                actions.forEach(a => {
+                    const waLink = `https://wa.me/251932434951?text=${encodeURIComponent("I am interested in your properties.")}`;
+                    const cls = a.type === 'currency' ? 'action-btn currency' : 'action-btn';
+                    botDiv.innerHTML += `<a href="${waLink}" target="_blank" class="${cls}">${a.label}</a>`;
+                });
+
+                chatBody.appendChild(botDiv);
+                lucide.createIcons();
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }, 600);
+        }
+
+        chatInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') handleUserMsg(); });
+    </script>
+</body>
+</html>
